@@ -1,5 +1,26 @@
 # Hidden Peak — Geliştirme Günlüğü
 
+## 17 Aralık 2026 (3) — Bonus hedefler
+
+**Yapılanlar**
+- İki bonus (`BonusTargets.cs`, sahnede `Bonuslar` objesi). Arenanın boyanmamış bir yerinin üstünde havada asılı dururlar; yerde renkli bir halka, yerden bonusa uzanan bir ışık huzmesi var. Topu altına koyup içinden geçirirsen toplanır:
+  - **Altın Halka** (Blender `BonusRing.fbx`): levelin duvar aralığında bir yükseklikte durur → o atışta **MEGA LEKE** (alan x2.5). Risk: duvar halkadan alçaksa top duvara çarpar.
+  - **Zaman Kristali** (Blender `TimeCrystal.fbx`): 2–4 m'de durur → süreden **−3 sn**, süre yazısı yeşil yanıp büyür.
+- Arenada aynı anda en fazla 1 bonus olur. Her atıştan sonra levelin *Bonus Olasılığı* ile yenisi çıkar. 3 atış içinde alınmazsa kaybolur; son atışta yanıp söner.
+- Bonus yazısı ayrı bir satırda çıkıyor, PERFECT yazısıyla çakışmıyor. Öğretici metne bonus satırı eklendi.
+
+**Test (editör)**
+- Altın Halka topun üstünde 3 m'de: yan görünümde halka ve huzme görünüyor; içinden geçince MEGA, tek atışta %25.5 (normal atış ≈ %9) ✅
+- Zaman Kristali 2.6 m'de: süre 3 sn geri gitti ✅
+- Ömür: 3 atış sonra kayboldu; olasılık 1 iken yenisi boyanmamış yerde çıktı ✅. Konsolda hata yok.
+- Not: MCP ile ekran görüntüsü ~10 sn sürdüğü için "MEGA LEKE!" / "-3 SN!" yazısı normal animasyonuyla fotoğraflanamadı; yazının konumu doğrulandı.
+
+**Ayar yerleri**
+- `Bonuslar` → `BonusTargets`: *Ring Share* (halka/kristal oranı, 0.5), *Life Shots* (3), *Collect Radius* (0.7 m), *Crystal Height* (2–4 m), *Ring Top Margin* (1.5 m), *Time Bonus Seconds* (3), *Mega Area Multiplier* (2.5), renkler, dönme/salınım.
+- Level başına bonus olasılığı: `Assets/HiddenPeak/Data/Levels.asset` → her level → *Bonus Olasılığı* (şu an hepsi 0.35; 0 = o levelde bonus yok).
+
+**Sıradaki:** Naz'ın playtest'i (yıldız süreleri, bonus sıklığı), sonra Android build.
+
 ## 17 Aralık 2026 (2) — Level sistemi
 
 **Yapılanlar**

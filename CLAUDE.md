@@ -6,7 +6,8 @@ Kullanıcı: **Naz** (bilgisayar mühendisliği 3. sınıf). **Türkçe konuş.*
 - Mobil (dikey ekran), tek oyunculu, casual/speedrun. Tasarım kaynağı: `Docs/GDD.pdf` (Naz'ın gönderdiği "HIDDEN PEAK – Game Design Document").
 - Döngü: üstten görünüm → topu sürükle → bırakınca kamera yana geçer → basılı tut (güç) → bırak (fırlat) → görünmeyen duvar.
   Çarpmazsa topun çıktığı yüksekliğe göre düştüğü yere PaintSplat lekesinin şekli boyanır (rastgele açı/ayna, yüksekliğe göre boyut; Naz 17 Aralık'ta dilim yerine karışık lekeyi seçti). %97'de kalan otomatik dolar. Duvara çok yaklaşırsa PERFECT (x2). %100 olunca süre durur.
-- Level sistemi (17 Aralık): 10 level `Assets/HiddenPeak/Data/Levels.asset` (`LevelSet`). Levele özgü değerler (duvar aralığı, PERFECT eşiği, güç süresi, sütunlar, gökyüzü rengi, yıldız süreleri) orada, `HiddenPeakGame`'de değil. Kurulum aracı bu asset'in üstüne yazmaz. Sıradaki: bonus hedefler.
+- Level sistemi (17 Aralık): 10 level `Assets/HiddenPeak/Data/Levels.asset` (`LevelSet`). Levele özgü değerler (duvar aralığı, PERFECT eşiği, güç süresi, sütunlar, gökyüzü rengi, yıldız süreleri) orada, `HiddenPeakGame`'de değil. Kurulum aracı bu asset'in üstüne yazmaz.
+- Bonus hedefler (17 Aralık): `BonusTargets` (`Bonuslar` objesi). Altın Halka → MEGA LEKE, Zaman Kristali → −3 sn; topu altına koyup içinden geçirince alınır. Level başına *Bonus Olasılığı* Levels.asset'te.
 - Değerler "playtest ile belirlenecek": uydurma, Inspector alanı yap, varsayılan ver, Naz'a söyle.
 
 ## Teknik

@@ -33,6 +33,8 @@ namespace HiddenPeak
         public LineRenderer placeRing;
         [Tooltip("Levelin taş sütunlarını dizen bileşen.")]
         public ArenaObstacles obstacles;
+        [Tooltip("Bonus hedefler (Altın Halka, Zaman Kristali).")]
+        public BonusTargets bonuses;
 
         [Header("Leveller")]
         [Tooltip("Level listesi (Assets/HiddenPeak/Data/Levels.asset). Duvar, PERFECT eşiği, güç süresi, sütunlar ve yıldız süreleri orada.")]
@@ -96,7 +98,7 @@ namespace HiddenPeak
 
         bool timerRunning, dragging, charging, ignoreUntilRelease;
         float power, height, velocity, apex, wallH;
-        bool hitWall, apexReached, perfect;
+        bool hitWall, apexReached, perfect, megaPending;
         int shotIndex;
         Vector3 ballXZ;
 
@@ -167,6 +169,7 @@ namespace HiddenPeak
             Time.timeScale = 1f;
             Paused = false;
             ApplyLevel();
+            if (bonuses) bonuses.Clear();
             wall.Hide();
             ElapsedTime = 0f;
             timerRunning = false;
@@ -186,6 +189,7 @@ namespace HiddenPeak
             sfx.StopCharge();
             Phase = GamePhase.Menu;
             timerRunning = false;
+            if (bonuses) bonuses.Clear();
             wall.Hide();
             ShowPlacementGuides(false);
             ballTrail.emitting = false;
@@ -339,7 +343,7 @@ namespace HiddenPeak
             velocity = Mathf.Sqrt(2f * gravity * targetHeight);
             height = 0f;
             apex = 0f;
-            hitWall = apexReached = perfect = false;
+            hitWall = apexReached = perfect = megaPending = false;
             ballTrail.Clear();
             ballTrail.emitting = true;
             ui.ShowCharge(false);
@@ -351,6 +355,7 @@ namespace HiddenPeak
         void UpdateFlight()
         {
             float dt = Time.deltaTime;
+            float prevHeight = height;
             velocity -= gravity * dt;
             height += velocity * dt;
 
@@ -365,6 +370,8 @@ namespace HiddenPeak
                 velocity = -Mathf.Abs(velocity) * 0.2f;
                 OnHitWall();
             }
+            if (!hitWall && bonuses && velocity > 0f)
+                OnBonus(bonuses.TryCollect(ballXZ, prevHeight + ballRadius, height + ballRadius));
             if (!apexReached && velocity <= 0f)
             {
                 apexReached = true;
@@ -402,6 +409,33 @@ namespace HiddenPeak
             StartCoroutine(Squash(new Vector3(1.4f, 0.6f, 1.4f), 0.2f));
         }
 
+        void OnBonus(BonusType b)
+        {
+            if (b == BonusType.None) return;
+            sfx.Ding();
+            GameSettings.Haptic(30);
+            cameraRig.Shake(0.4f, 0.15f);
+            if (b == BonusType.MegaRing)
+            {
+                megaPending = true;
+                splash.Puff(ball.position, bonuses.ringColor, 24);
+                ui.BonusCallout("MEGA LEKE!", bonuses.ringColor);
+            }
+            else
+            {
+                ElapsedTime = Mathf.Max(0f, ElapsedTime - bonuses.timeBonusSeconds);
+                splash.Puff(ball.position, bonuses.crystalColor, 24);
+                ui.BonusCallout("-" + bonuses.timeBonusSeconds.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) + " SN!", bonuses.crystalColor);
+                ui.FlashTimer(bonuses.crystalColor);
+            }
+        }
+
+        /// <summary>Atış bitti: bonusun ömrünü azalt, gerekirse yenisini çıkar.</summary>
+        void BonusAfterShot()
+        {
+            if (bonuses) bonuses.AfterShot(Level.bonusChance, Level, arena, obstacles, minPlaceRadius, maxPlaceRadius, ballRadius);
+        }
+
         void OnPerfect()
         {
             wall.Flash();
@@ -428,6 +462,7 @@ namespace HiddenPeak
             wall.Hide();
             cameraRig.GoTop();
             while (cameraRig.IsMoving) yield return null;
+            BonusAfterShot();
             EnterPlacing();
         }
 
@@ -435,12 +470,14 @@ namespace HiddenPeak
         {
             float scale = Mathf.Min(maxSplatScale, splatBaseScale + apex * splatScalePerMeter);
             if (perfect) scale *= Mathf.Sqrt(perfectAreaMultiplier); // alan x2 → boyut x1.41
+            if (megaPending && bonuses) scale *= Mathf.Sqrt(bonuses.megaAreaMultiplier);
             float rot = Random.Range(0f, 360f);
             bool mirror = Random.value < 0.5f;
             Color color = paintPalette.Length > 0 ? paintPalette[shotIndex % paintPalette.Length] : Color.magenta;
             shotIndex++;
             Vector3 floorPos = new Vector3(ball.position.x, FloorY, ball.position.z);
-            splash.Splash(floorPos, color, scale, rot, mirror, perfect);
+            splash.Splash(floorPos, color, scale, rot, mirror, perfect || megaPending);
+            if (megaPending) cameraRig.Shake(0.8f, 0.3f);
             sfx.Splash();
             GameSettings.Haptic(15);
             yield return new WaitForSeconds(0.2f);
@@ -457,8 +494,8 @@ namespace HiddenPeak
                 yield return arena.FillRemaining(color, 0.6f);
                 ui.SetPercent(100f);
             }
-            if (arena.IsComplete) StartCoroutine(Finish());
-            else EnterPlacing();
+            if (arena.IsComplete) { if (bonuses) bonuses.Clear(); StartCoroutine(Finish()); }
+            else { BonusAfterShot(); EnterPlacing(); }
         }
 
         IEnumerator Finish()

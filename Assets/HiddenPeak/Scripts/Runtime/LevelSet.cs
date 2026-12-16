@@ -30,6 +30,10 @@ namespace HiddenPeak
         [Tooltip("Arenadaki taş sütunlar. x,z: merkeze göre konum (m, arena yarıçapı 5). Üçüncü değer: sütun yarıçapı (m). Sütunun altı boyanmaz ve yüzdeye sayılmaz; top sütunun içine konamaz.")]
         public Vector3[] pillars = new Vector3[0];
 
+        [Header("Bonus")]
+        [InspectorName("Bonus Olasılığı")] [Tooltip("Her atıştan sonra (arenada bonus yoksa) yeni bonus çıkma olasılığı. 0 = bu levelde bonus yok.")]
+        [Range(0f, 1f)] public float bonusChance = 0.35f;
+
         [Header("Görünüm")]
         [InspectorName("Gökyüzü / Sis Rengi")]
         public Color skyColor = new Color(0.13f, 0.08f, 0.26f);
@@ -79,7 +83,7 @@ namespace HiddenPeak
         {
             levels = new List<LevelData>
             {
-                new LevelData { name = "İlk Adım",     minWallHeight = 7f, maxWallHeight = 12f, perfectDistance = 1.5f, showWallHint = true,  chargeTime = 1.4f, skyColor = Purple, threeStarTime = 75f,  twoStarTime = 120f },
+                new LevelData { name = "İlk Adım",     bonusChance = 0.3f, minWallHeight = 7f, maxWallHeight = 12f, perfectDistance = 1.5f, showWallHint = true,  chargeTime = 1.4f, skyColor = Purple, threeStarTime = 75f,  twoStarTime = 120f },
                 new LevelData { name = "Isınma",       minWallHeight = 5f, maxWallHeight = 12f, perfectDistance = 1.3f, showWallHint = true,  chargeTime = 1.3f, skyColor = Navy,   threeStarTime = 80f,  twoStarTime = 130f },
                 new LevelData { name = "Gizli Duvar",  minWallHeight = 4f, maxWallHeight = 12f, perfectDistance = 1.2f, chargeTime = 1.3f, skyColor = Purple, threeStarTime = 90f,  twoStarTime = 140f },
                 new LevelData { name = "Taş Bahçe",    minWallHeight = 4f, maxWallHeight = 12f, perfectDistance = 1.2f, chargeTime = 1.3f, skyColor = Teal,

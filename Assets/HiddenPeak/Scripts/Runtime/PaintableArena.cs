@@ -182,6 +182,16 @@ namespace HiddenPeak
             return result;
         }
 
+        /// <summary>Bu dünya noktası boyalı mı (ya da boyanamaz mı)?</summary>
+        public bool IsPainted(Vector3 world)
+        {
+            Init();
+            var rel = new Vector2(world.x - Center.x, world.z - Center.z);
+            int i = PixelIndex(rel, out int x, out int y);
+            if (x < 0 || y < 0 || x >= textureSize || y >= textureSize) return true;
+            return painted[i] || !inArena[i];
+        }
+
         static float Edge(Vector2 a, Vector2 b, Vector2 p) => (b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x);
 
         /// <summary>Lekeyi topun düştüğü noktadan dışa doğru akıtarak boyar.</summary>

@@ -450,10 +450,83 @@ def make_pillar():
     export("Pillar")
 
 
+# ---------------------------------------------------------------- BONUSLAR
+def make_bonus_ring():
+    """Altın Halka: içinden top geçince MEGA LEKE. Yatay torus (Unity'de hafif eğik durur), dış çap ~1.5 m."""
+    reset()
+    bm = bmesh.new()
+    lay = color_layer(bm)
+    R, r = 0.72, 0.1
+    seg, side = 40, 8
+    rows = []
+    for i in range(seg):
+        a = 2 * math.pi * i / seg
+        row = []
+        for j in range(side):
+            b = 2 * math.pi * j / side
+            rr = R + r * math.cos(b)
+            row.append(bm.verts.new((rr * math.cos(a), rr * math.sin(a), r * math.sin(b))))
+        rows.append(row)
+    GOLD_D = (0.85, 0.5, 0.08, 1)
+    GOLD_L = (1.0, 0.85, 0.35, 1)
+    for i in range(seg):
+        for j in range(side):
+            f = bm.faces.new((rows[i][j], rows[(i + 1) % seg][j], rows[(i + 1) % seg][(j + 1) % side], rows[i][(j + 1) % side]))
+            for l in f.loops:
+                t = (l.vert.co.z / r + 1) * 0.5
+                l[lay] = lerp_col(GOLD_D, GOLD_L, t)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    new_obj("RingGold", bm, smooth=True)
+
+    bm = bmesh.new()
+    for k in range(4):
+        a = 2 * math.pi * k / 4 + math.pi / 4
+        c = Vector((R * math.cos(a), R * math.sin(a), 0))
+        res = bmesh.ops.create_icosphere(bm, subdivisions=1, radius=0.12)
+        for v in res["verts"]:
+            v.co = Vector((v.co.x, v.co.y, v.co.z * 1.4)) + c
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    paint_faces(bm, bm.faces, lambda f, l: (1.0, 0.35, 0.6, 1))
+    new_obj("RingGems", bm)
+    export("BonusRing")
+
+
+def make_time_crystal():
+    """Zaman Kristali: içinden top geçince süreden saniye düşer. Uzun çift piramit + etrafında ince yörünge halkası."""
+    reset()
+    bm = bmesh.new()
+    lay = color_layer(bm)
+    n = 6
+    mid = [bm.verts.new((0.28 * math.cos(2 * math.pi * k / n), 0.28 * math.sin(2 * math.pi * k / n), 0)) for k in range(n)]
+    top = bm.verts.new((0, 0, 0.62))
+    bot = bm.verts.new((0, 0, -0.62))
+    for k in range(n):
+        m = (k + 1) % n
+        for f in (bm.faces.new((mid[k], mid[m], top)), bm.faces.new((mid[m], mid[k], bot))):
+            for l in f.loops:
+                t = abs(l.vert.co.z) / 0.62
+                l[lay] = lerp_col((0.45, 1.0, 0.75, 1), (0.85, 1.0, 1.0, 1), t)
+    # yörünge halkası (ince, düz)
+    seg = 32
+    inner = [bm.verts.new((0.5 * math.cos(2 * math.pi * k / seg), 0.5 * math.sin(2 * math.pi * k / seg), 0)) for k in range(seg)]
+    outer = [bm.verts.new((0.58 * math.cos(2 * math.pi * k / seg), 0.58 * math.sin(2 * math.pi * k / seg), 0)) for k in range(seg)]
+    for k in range(seg):
+        m = (k + 1) % seg
+        # tek yüz; Unity'de malzeme iki taraflı çizer (_Cull = Off)
+        f = bm.faces.new((inner[k], outer[k], outer[m], inner[m]))
+        for l in f.loops:
+            l[lay] = (0.6, 1.0, 0.85, 1)
+    bm.normal_update()
+    new_obj("TimeCrystal", bm)
+    export("TimeCrystal")
+
+
 make_arena()
 make_ball()
 make_wall()
 make_splat()
 make_peaks()
 make_pillar()
+make_bonus_ring()
+make_time_crystal()
 print("DONE")

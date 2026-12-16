@@ -50,7 +50,9 @@ namespace HiddenPeak
         Image progressFill, chargeFill;
         RectTransform pauseButton, calloutRect;
         float shownPercent, targetPercent, calloutT, subT;
-        Text subText;
+        Text subText, bonusText;
+        float bonusT, timerFlashT;
+        Color timerFlashColor;
         const float CalloutDuration = 1.1f;
 
         public static string FormatTime(float t) => t.ToString("0.00", CultureInfo.InvariantCulture) + " sn";
@@ -137,6 +139,10 @@ namespace HiddenPeak
             calloutText.gameObject.AddComponent<Outline>().effectColor = new Color(0.1f, 0.03f, 0.2f, 0.9f);
             calloutText.gameObject.SetActive(false);
 
+            bonusText = NewText(hud.transform, "", 76, new Vector2(0.5f, 0.5f), new Vector2(0, 470), new Vector2(1000, 120));
+            bonusText.gameObject.AddComponent<Outline>().effectColor = new Color(0.1f, 0.03f, 0.2f, 0.9f);
+            bonusText.gameObject.SetActive(false);
+
             subText = NewText(hud.transform, "", 56, new Vector2(0.5f, 0.5f), new Vector2(0, 200), new Vector2(1000, 100));
             subText.gameObject.AddComponent<Outline>().effectColor = new Color(0.1f, 0.03f, 0.2f, 0.9f);
             subText.gameObject.SetActive(false);
@@ -170,7 +176,7 @@ namespace HiddenPeak
             var body = NewText(tutorialPanel.transform,
                 "1.  Sürükle: Topu yerleştir\n\n2.  Basılı tut: Güç topla\n\n3.  Bırak: Fırlat\n\n" +
                 "Her atışta görünmeyen bir duvar var.\nTop ne kadar yükseğe çıkarsa düştüğü yerde\no kadar büyük bir boya lekesi açılır.\n\n" +
-                "Duvara çok yaklaşıp çarpmazsan: PERFECT!\nÇarparsan boya yok, sadece zaman kaybı.\n\nTopu boş kalan yerlere bırak.\nArenayı en kısa sürede %100 boya!",
+                "Duvara çok yaklaşıp çarpmazsan: PERFECT!\nÇarparsan boya yok, sadece zaman kaybı.\n\nBonus: topu havadaki halkanın/kristalin altına koy,\niçinden geçir! Halka = MEGA LEKE, Kristal = -3 sn\n\nArenayı en kısa sürede %100 boya!",
                 40, c, new Vector2(0, 40), new Vector2(980, 900), FontStyle.Normal);
             body.lineSpacing = 1.05f;
             NewButton(tutorialPanel.transform, "ANLADIM", accent, c, new Vector2(0, -560), new Vector2(560, 150), () => game.TutorialDone(), out var t);
@@ -400,6 +406,22 @@ namespace HiddenPeak
             subT = CalloutDuration * 1.4f;
         }
 
+        /// <summary>Bonus toplanınca çıkan yazı (PERFECT yazısının üstünde, onunla çakışmaz).</summary>
+        public void BonusCallout(string text, Color color)
+        {
+            bonusText.text = text;
+            bonusText.color = color;
+            bonusText.gameObject.SetActive(true);
+            bonusT = CalloutDuration * 1.3f;
+        }
+
+        /// <summary>Süre yazısını bir an renklendirir (ör. Zaman Kristali).</summary>
+        public void FlashTimer(Color c)
+        {
+            timerFlashColor = c;
+            timerFlashT = 1f;
+        }
+
         /// <summary>Bu ekran noktası bir panel veya düğme üstünde mi? (oyun girdisini engeller)</summary>
         public bool IsBlocking(Vector2 screenPos)
         {
@@ -449,6 +471,21 @@ namespace HiddenPeak
                     if (resultAnimT >= st) resultStars[i].rectTransform.localScale = Vector3.one * (k < 1f ? Mathf.Lerp(1.8f, 1f, k * k) : 1f);
                 }
                 if (resultAnimT > 2f) resultAnimT = -1f;
+            }
+            if (bonusT > 0f)
+            {
+                bonusT -= dt;
+                float total = CalloutDuration * 1.3f;
+                float k = 1f - bonusT / total;
+                bonusText.rectTransform.localScale = Vector3.one * (k < 0.12f ? Mathf.Lerp(0.3f, 1.2f, k / 0.12f) : Mathf.Lerp(1.2f, 1f, Mathf.Clamp01((k - 0.12f) / 0.2f)));
+                var col = bonusText.color; col.a = k > 0.8f ? 1f - (k - 0.8f) / 0.2f : 1f; bonusText.color = col;
+                if (bonusT <= 0f) bonusText.gameObject.SetActive(false);
+            }
+            if (timerFlashT > 0f)
+            {
+                timerFlashT = Mathf.Max(0f, timerFlashT - dt * 1.2f);
+                timerText.color = Color.Lerp(textColor, timerFlashColor, timerFlashT);
+                timerText.rectTransform.localScale = Vector3.one * (1f + 0.25f * timerFlashT * timerFlashT);
             }
             if (subT > 0f)
             {

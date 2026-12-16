@@ -28,7 +28,7 @@ namespace HiddenPeak.EditorTools
 
         class Mats
         {
-            public Material stone, crystal, arena, ball, wall, splat, particle, shadow, peaks, line;
+            public Material stone, crystal, arena, ball, wall, splat, particle, shadow, peaks, line, gold, timeCrystal;
         }
 
         [MenuItem("Hidden Peak/Levelleri Varsayılana Sıfırla")]
@@ -82,7 +82,7 @@ namespace HiddenPeak.EditorTools
         // ------------------------------------------------------------------ MODELLER
         static void ConfigureModels()
         {
-            foreach (var name in new[] { "Arena", "Ball", "StoneWall", "PaintSplat", "Peaks", "Pillar" })
+            foreach (var name in new[] { "Arena", "Ball", "StoneWall", "PaintSplat", "Peaks", "Pillar", "BonusRing", "TimeCrystal" })
             {
                 string path = $"{ModelDir}/{name}.fbx";
                 AssetDatabase.ImportAsset(path);
@@ -158,6 +158,19 @@ namespace HiddenPeak.EditorTools
                 particle = Mat("M_Particle", P, x => { x.SetFloat("_Circle", 1f); x.SetFloat("_Softness", 0.25f); }),
                 shadow = Mat("M_BallShadow", P, x => { x.SetColor("_BaseColor", new Color(0.03f, 0.01f, 0.08f, 0.55f)); x.SetFloat("_Circle", 1f); x.SetFloat("_Softness", 0.8f); }),
                 line = Mat("M_Line", P, x => { x.SetFloat("_Circle", 0f); x.SetFloat("_Softness", 0.6f); }),
+                gold = Mat("M_Gold", S, x =>
+                {
+                    x.SetColor("_BaseColor", Color.white);
+                    x.SetColor("_EmissionColor", new Color(0.7f, 0.4f, 0.05f));
+                    x.SetColor("_RimColor", new Color(1.6f, 1.2f, 0.5f));
+                    x.SetFloat("_RimPower", 2.2f);
+                }),
+                timeCrystal = Mat("M_TimeCrystal", S, x =>
+                {
+                    x.SetColor("_BaseColor", Color.white);
+                    x.SetColor("_EmissionColor", new Color(0.25f, 1.1f, 0.6f));
+                    x.SetFloat("_Cull", 0f);
+                }),
             };
             AssetDatabase.SaveAssets();
             return m;
@@ -305,6 +318,33 @@ namespace HiddenPeak.EditorTools
             var obstacles = new GameObject("Engeller").AddComponent<ArenaObstacles>();
             obstacles.pillarPrefab = pillarPrefab;
 
+            // --- Bonuslar (Blender) ------------------------------------------------
+            var ringGo = Spawn("BonusRing", "AltinHalka");
+            ringGo.transform.localScale *= k;
+            foreach (var r in ringGo.GetComponentsInChildren<Renderer>())
+            {
+                r.sharedMaterial = r.gameObject.name == "RingGems" ? m.crystal : m.gold;
+                r.shadowCastingMode = ShadowCastingMode.Off;
+            }
+            var ringPrefab = PrefabUtility.SaveAsPrefabAsset(ringGo, PrefabDir + "/BonusRing.prefab");
+            Object.DestroyImmediate(ringGo);
+            var crystalGo = Spawn("TimeCrystal", "ZamanKristali");
+            crystalGo.transform.localScale *= k;
+            SetMat(crystalGo, m.timeCrystal);
+            foreach (var r in crystalGo.GetComponentsInChildren<Renderer>()) r.shadowCastingMode = ShadowCastingMode.Off;
+            var crystalPrefab = PrefabUtility.SaveAsPrefabAsset(crystalGo, PrefabDir + "/TimeCrystal.prefab");
+            Object.DestroyImmediate(crystalGo);
+            var bonuses = new GameObject("Bonuslar").AddComponent<BonusTargets>();
+            bonuses.ringPrefab = ringPrefab;
+            bonuses.crystalPrefab = crystalPrefab;
+            var marker = NewLine("BonusIsareti", m.line, 40, 0.08f, Color.white, true);
+            marker.transform.SetParent(bonuses.transform, false);
+            bonuses.floorMarker = marker;
+            var beam = NewLine("BonusHuzmesi", m.line, 2, 0.28f, Color.white, false);
+            beam.transform.SetParent(bonuses.transform, false);
+            beam.alignment = LineAlignment.View;
+            bonuses.beam = beam;
+
             // --- Kamera ---------------------------------------------------------
             var camGo = new GameObject("Main Camera");
             camGo.tag = "MainCamera";
@@ -343,6 +383,7 @@ namespace HiddenPeak.EditorTools
             game.aimLine = aim;
             game.placeRing = ring;
             game.obstacles = obstacles;
+            game.bonuses = bonuses;
             game.levels = LoadOrCreateLevels();
 
             new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
