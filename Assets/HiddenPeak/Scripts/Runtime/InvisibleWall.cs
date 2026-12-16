@@ -18,7 +18,7 @@ namespace HiddenPeak
         public float flashFadeTime = 1.1f;
         [ColorUsage(false, true)] public Color glowColor = new Color(0.6f, 0.8f, 1.6f);
 
-        float height, reveal, revealTarget, flash;
+        float height, reveal, revealTarget, flash, hint;
         MaterialPropertyBlock mpb;
         static readonly int AlphaId = Shader.PropertyToID("_Alpha");
         static readonly int RimId = Shader.PropertyToID("_RimColor");
@@ -46,7 +46,10 @@ namespace HiddenPeak
             revealTarget = Mathf.Clamp01(1f - clearance / Mathf.Max(0.01f, revealDistance)) * maxRevealAlpha;
         }
 
-        public void Hide() { revealTarget = 0f; reveal = 0f; flash = 0f; Push(0f, 0f); }
+        public void Hide() { revealTarget = 0f; reveal = 0f; flash = 0f; hint = 0f; Push(0f, 0f); }
+
+        /// <summary>Duvar ipucu: duvar bu soluklukta sürekli görünür (0 = kapalı). Hide() kapatır.</summary>
+        public void SetHint(float alpha) => hint = Mathf.Clamp01(alpha);
         public void Flash() => flash = 1f;
 
         /// <summary>Atıştan sonra duvarın gerçek yerini bir an gösterir (oyuncu ne kadar yaklaştığını görsün).</summary>
@@ -56,7 +59,7 @@ namespace HiddenPeak
         {
             reveal = Mathf.MoveTowards(reveal, revealTarget, Time.deltaTime * 4f);
             flash = Mathf.Max(0f, flash - Time.deltaTime / Mathf.Max(0.05f, flashFadeTime));
-            float a = Mathf.Max(reveal, Mathf.SmoothStep(0f, 1f, flash));
+            float a = Mathf.Max(hint, Mathf.Max(reveal, Mathf.SmoothStep(0f, 1f, flash)));
             Push(a, Mathf.Max(flash, reveal * 0.6f));
         }
 

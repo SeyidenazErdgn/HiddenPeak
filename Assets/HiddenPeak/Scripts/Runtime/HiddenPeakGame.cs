@@ -9,9 +9,9 @@ namespace HiddenPeak
     /// <summary>
     /// Hidden Peak — Normal Mod. Akış:
     /// Üstten görünüm: topu sürükle → bırakınca yan görünüm → basılı tut (güç) → bırak (fırlat)
-    /// → görünmeyen duvar: çarparsa boya yok / çarpmazsa yüksekliğe göre dilim boyanır (PERFECT x2)
+    /// → görünmeyen duvar: çarparsa boya yok / çarpmazsa düştüğü yere yüksekliğe göre leke boyanır (PERFECT x2)
     /// → %100 olunca süre durur, sonuç ekranı.
-    /// Tüm denge değerleri bu bileşenin Inspector'ında ("Game" objesi).
+    /// Genel denge değerleri bu bileşenin Inspector'ında ("Game" objesi), levele özgü olanlar Levels.asset'te.
     /// </summary>
     public class HiddenPeakGame : MonoBehaviour
     {
@@ -31,32 +31,32 @@ namespace HiddenPeak
         public LineRenderer aimLine;
         [Tooltip("Yerleştirirken topun altındaki halka (parmak topu kapatsa da görünür).")]
         public LineRenderer placeRing;
+        [Tooltip("Levelin taş sütunlarını dizen bileşen.")]
+        public ArenaObstacles obstacles;
+
+        [Header("Leveller")]
+        [Tooltip("Level listesi (Assets/HiddenPeak/Data/Levels.asset). Duvar, PERFECT eşiği, güç süresi, sütunlar ve yıldız süreleri orada.")]
+        public LevelSet levels;
+        [Tooltip("'Duvar İpucu' açık levellerde nişan alırken duvarın soluklugu (0-1).")]
+        [Range(0f, 1f)] public float wallHintAlpha = 0.22f;
 
         [Header("Top")]
         [Tooltip("Topun yarıçapı (m).")]
         public float ballRadius = 0.35f;
-        [Tooltip("Top merkezden en az bu kadar uzağa konabilir (yön belirsiz kalmasın).")]
-        public float minPlaceRadius = 0.9f;
+        [Tooltip("Top merkezden en az bu kadar uzağa konabilir.")]
+        public float minPlaceRadius = 0.6f;
         [Tooltip("Top merkezden en fazla bu kadar uzağa konabilir.")]
         public float maxPlaceRadius = 4.4f;
         [Tooltip("Yerçekimi (m/sn²). Büyüdükçe atış daha hızlı biter.")]
         public float gravity = 24f;
 
-        [Header("Güç Toplama")]
-        [Tooltip("Gücün %0'dan %100'e dolma süresi (sn). Kısa = daha zor.")]
-        public float chargeTime = 1.3f;
+        [Header("Güç Toplama (dolma süresi levelde)")]
         [Tooltip("%0 güçte topun çıkacağı yükseklik (m).")]
         public float minShotHeight = 1f;
         [Tooltip("%100 güçte topun çıkacağı yükseklik (m). En yüksek duvardan büyük olmalı ki tam güç riskli olsun.")]
         public float maxShotHeight = 14f;
 
-        [Header("Görünmeyen Duvar (playtest ile ayarlanacak)")]
-        [Tooltip("Duvarın alt yüzünün zeminden en düşük yüksekliği (m).")]
-        public float minWallHeight = 4f;
-        [Tooltip("Duvarın alt yüzünün zeminden en yüksek yüksekliği (m).")]
-        public float maxWallHeight = 12f;
-        [Tooltip("Top ile duvar arasındaki boşluk bundan küçükse PERFECT (m).")]
-        public float perfectDistance = 1.2f;
+        [Header("Görünmeyen Duvar (yükseklik ve PERFECT eşiği levelde)")]
         [Tooltip("Atıştan sonra 'Duvara X m kaldı' yazısı ve duvarın bir an görünmesi.")]
         public bool showWallDistance = true;
 
@@ -90,6 +90,9 @@ namespace HiddenPeak
         public float ElapsedTime { get; private set; }
         public float WallHeight => wall ? wall.Height : 0f;
         public bool Paused { get; private set; }
+        public int LevelIndex { get; private set; }
+        public LevelData Level => levels[LevelIndex];
+        public int LevelCount => levels ? levels.Count : 0;
 
         bool timerRunning, dragging, charging, ignoreUntilRelease;
         float power, height, velocity, apex, wallH;
@@ -110,6 +113,7 @@ namespace HiddenPeak
 
         void Start()
         {
+            if (!levels || levels.Count == 0) levels = LevelSet.CreateDefault();
             ui.Build(this);
             arena.SetStampShape(splash.GetStampTriangles());
             arena.ResetPaint();
@@ -119,17 +123,42 @@ namespace HiddenPeak
         }
 
         // ------------------------------------------------------------------ MENÜ / AKIŞ
-        public void PlayPressed()
+        bool pendingStart;
+
+        /// <summary>Ana menüdeki OYNA: level seçim ekranı.</summary>
+        public void PlayPressed() => ui.ShowLevelSelect();
+
+        /// <summary>Level seçim ekranından bir level.</summary>
+        public void StartLevel(int index)
         {
-            if (!GameSettings.TutorialSeen) { ui.ShowTutorial(true); return; }
+            if (!GameSettings.IsUnlocked(index)) return;
+            LevelIndex = Mathf.Clamp(index, 0, LevelCount - 1);
+            if (!GameSettings.TutorialSeen) { pendingStart = true; ui.ShowTutorial(true); return; }
             StartRun();
+        }
+
+        public void NextLevel()
+        {
+            if (LevelIndex + 1 < LevelCount) StartLevel(LevelIndex + 1);
+            else GoToLevelSelect();
         }
 
         public void TutorialDone()
         {
             GameSettings.TutorialSeen = true;
             ui.ShowTutorial(false);
-            if (Phase == GamePhase.Menu) StartRun();
+            if (pendingStart && Phase == GamePhase.Menu) { pendingStart = false; StartRun(); }
+        }
+
+        void ApplyLevel()
+        {
+            var L = Level;
+            RenderSettings.fogColor = L.skyColor;
+            if (cameraRig && cameraRig.cam) cameraRig.cam.backgroundColor = L.skyColor;
+            arena.SetBlockers(L.pillars);
+            if (obstacles) obstacles.Build(L.pillars, arena.Center, FloorY);
+            ballXZ = ClampPlacement(ballXZ);
+            SetBall(0f);
         }
 
         public void StartRun()
@@ -137,7 +166,7 @@ namespace HiddenPeak
             StopAllCoroutines();
             Time.timeScale = 1f;
             Paused = false;
-            arena.ResetPaint();
+            ApplyLevel();
             wall.Hide();
             ElapsedTime = 0f;
             timerRunning = false;
@@ -162,6 +191,12 @@ namespace HiddenPeak
             ballTrail.emitting = false;
             cameraRig.GoTop();
             ui.ShowMenu();
+        }
+
+        public void GoToLevelSelect()
+        {
+            GoToMenu();
+            ui.ShowLevelSelect();
         }
 
         public void Pause()
@@ -203,7 +238,7 @@ namespace HiddenPeak
         {
             if (Phase != GamePhase.Menu && Phase != GamePhase.Finished && timerRunning && !Paused)
                 ElapsedTime += Time.deltaTime;
-            if (Phase != GamePhase.Menu) ui.SetTimer(ElapsedTime);
+            if (Phase != GamePhase.Menu) { ui.SetTimer(ElapsedTime); if (Phase != GamePhase.Finished) ui.UpdateStarGoal(ElapsedTime); }
 
             var pointer = Pointer.current;
             bool pressed = pointer != null && pointer.press.isPressed;
@@ -236,10 +271,7 @@ namespace HiddenPeak
             }
             if (dragging && pressed && RaycastFloor(pos, out var hit))
             {
-                Vector3 rel = hit - arena.Center; rel.y = 0f;
-                float r = Mathf.Clamp(rel.magnitude, minPlaceRadius, maxPlaceRadius);
-                if (rel.sqrMagnitude < 0.0001f) rel = Vector3.back;
-                ballXZ = arena.Center + rel.normalized * r;
+                ballXZ = ClampPlacement(hit);
                 SetBall(0f);
             }
             if (dragging && (up || !pressed))
@@ -249,14 +281,29 @@ namespace HiddenPeak
             }
         }
 
+        /// <summary>Topu arena içinde ve sütunların dışında tutar.</summary>
+        Vector3 ClampPlacement(Vector3 p)
+        {
+            for (int i = 0; i < 2; i++)
+            {
+                Vector3 rel = p - arena.Center; rel.y = 0f;
+                if (rel.sqrMagnitude < 0.0001f) rel = Vector3.back * minPlaceRadius;
+                float r = Mathf.Clamp(rel.magnitude, minPlaceRadius, maxPlaceRadius);
+                p = arena.Center + rel.normalized * r;
+                if (obstacles) p = obstacles.PushOut(p, ballRadius);
+            }
+            return p;
+        }
+
         IEnumerator GoToSide()
         {
             Phase = GamePhase.ToSide;
             ShowPlacementGuides(false);
             ui.SetHint("");
-            wallH = Random.Range(minWallHeight, maxWallHeight);
+            wallH = Random.Range(Level.minWallHeight, Level.maxWallHeight);
             wall.SetHeight(FloorY, wallH);
             wall.Hide();
+            if (Level.showWallHint) wall.SetHint(wallHintAlpha);
             cameraRig.GoSide(ball.position);
             yield return null;
             while (cameraRig.IsMoving) yield return null;
@@ -275,7 +322,7 @@ namespace HiddenPeak
                 sfx.StartCharge();
             }
             if (!charging) return;
-            power = Mathf.Min(1f, power + Time.deltaTime / Mathf.Max(0.05f, chargeTime));
+            power = Mathf.Min(1f, power + Time.deltaTime / Mathf.Max(0.05f, Level.chargeTime));
             ui.SetCharge(power);
             sfx.SetCharge(power);
             float squash = 1f - 0.18f * power;
@@ -325,7 +372,7 @@ namespace HiddenPeak
                 {
                     apex = height;
                     float gap = wallH - (apex + 2f * ballRadius);
-                    if (gap <= perfectDistance) { perfect = true; OnPerfect(); }
+                    if (gap <= Level.perfectDistance) { perfect = true; OnPerfect(); }
                     if (showWallDistance)
                     {
                         wall.Peek();
@@ -418,10 +465,12 @@ namespace HiddenPeak
         {
             Phase = GamePhase.Finished;
             timerRunning = false;
+            ui.SetHint("");
             float time = ElapsedTime;
-            float best = GameSettings.BestTime;
-            bool record = best <= 0f || time < best;
-            if (record) GameSettings.BestTime = time;
+            int stars = Level.StarsFor(time);
+            bool wasNextLocked = LevelIndex + 1 < LevelCount && !GameSettings.IsUnlocked(LevelIndex + 1);
+            bool record = GameSettings.SaveResult(LevelIndex, time, stars);
+            bool unlockedNext = wasNextLocked && GameSettings.IsUnlocked(LevelIndex + 1);
             ui.SetPercent(100f);
             ui.Callout("%100!", ui.perfectColor);
             sfx.Win();
@@ -434,7 +483,7 @@ namespace HiddenPeak
                 yield return new WaitForSeconds(0.12f);
             }
             yield return new WaitForSeconds(resultDelay);
-            ui.ShowResult(time, record);
+            ui.ShowResult(time, stars, record, unlockedNext, LevelIndex + 1 < LevelCount);
         }
 
         // ------------------------------------------------------------------ TOP GÖRSELİ

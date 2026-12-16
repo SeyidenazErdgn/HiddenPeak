@@ -382,9 +382,78 @@ def make_peaks():
     export("Peaks")
 
 
+# ---------------------------------------------------------------- ENGEL SÜTUNU
+def make_pillar():
+    """Level engeli: üst üste yığılmış, yosunlu taş sütun + tepesinde kristal.
+    Taban yarıçapı 1 m (Unity'de istenen yarıçapla ölçeklenir), yükseklik ~1.8 m."""
+    reset()
+    random.seed(33)
+    bm = bmesh.new()
+    lay = color_layer(bm)
+    n = 9
+    z = 0.0
+    drums = [(1.0, 0.55), (0.86, 0.5), (0.74, 0.45)]
+    for d, (rad, h) in enumerate(drums):
+        rot = random.uniform(0, math.pi)
+        off = Vector((random.uniform(-0.06, 0.06), random.uniform(-0.06, 0.06), 0))
+        bot, top = [], []
+        for k in range(n):
+            a = rot + 2 * math.pi * k / n
+            j = 1 + random.uniform(-0.08, 0.08)
+            p = Vector((math.cos(a) * rad * j, math.sin(a) * rad * j, 0)) + off
+            bot.append(bm.verts.new((p.x, p.y, z)))
+            tz = z + h + random.uniform(-0.04, 0.04)
+            top.append(bm.verts.new((p.x * 0.93, p.y * 0.93, tz)))
+        side = [bm.faces.new((bot[k], bot[(k + 1) % n], top[(k + 1) % n], top[k])) for k in range(n)]
+        cap = bm.faces.new(top)
+        shade = random.uniform(0.2, 0.9)
+        col = lerp_col(STONE_MID, STONE_LIGHT, shade)
+        for f in side:
+            for l in f.loops:
+                t = (l.vert.co.z - z) / h
+                c = lerp_col(lerp_col(col, STONE_DARK, 0.45), col, t)
+                # alt halkada yosun lekeleri
+                if d == 0 and l.vert.co.z < 0.18 and random.random() < 0.6:
+                    c = lerp_col(MOSS, MOSS_LIGHT, random.random())
+                l[lay] = c
+        for l in cap.loops:
+            l[lay] = lerp_col(MOSS, MOSS_LIGHT, random.random() * 0.6) if d == len(drums) - 1 else col
+        z += h
+    # yosun sarkıntıları (üst kenardan)
+    for k in range(5):
+        a = random.uniform(0, 2 * math.pi)
+        r0 = 0.66
+        w = 0.12
+        length = random.uniform(0.15, 0.4)
+        p0 = Vector((math.cos(a) * r0, math.sin(a) * r0, z - 0.02))
+        tng = Vector((-math.sin(a), math.cos(a), 0)) * w
+        nrm = Vector((math.cos(a), math.sin(a), 0)) * 0.03
+        vs = [bm.verts.new(p0 - tng + nrm), bm.verts.new(p0 + tng + nrm),
+              bm.verts.new(p0 + nrm * 1.5 + Vector((0, 0, -length)))]
+        f = bm.faces.new(vs)
+        for l in f.loops:
+            l[lay] = MOSS
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    new_obj("PillarStone", bm)
+
+    bm = bmesh.new()
+    n = 6
+    for (cx, cy, hgt, rr) in ((0.05, 0.0, 0.75, 0.16), (-0.2, 0.15, 0.45, 0.1), (0.18, -0.2, 0.38, 0.09)):
+        base = [bm.verts.new((cx + rr * math.cos(2 * math.pi * k / n), cy + rr * math.sin(2 * math.pi * k / n), z - 0.05)) for k in range(n)]
+        tip = bm.verts.new((cx * 1.4, cy * 1.4, z + hgt))
+        for k in range(n):
+            bm.faces.new((base[k], base[(k + 1) % n], tip))
+        bm.faces.new(base[::-1])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    paint_faces(bm, bm.faces, lambda f, l: (0.55, 0.95, 1.0, 1))
+    new_obj("PillarCrystal", bm)
+    export("Pillar")
+
+
 make_arena()
 make_ball()
 make_wall()
 make_splat()
 make_peaks()
+make_pillar()
 print("DONE")

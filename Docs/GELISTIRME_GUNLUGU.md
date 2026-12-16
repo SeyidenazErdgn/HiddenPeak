@@ -1,5 +1,32 @@
 # Hidden Peak — Geliştirme Günlüğü
 
+## 17 Aralık 2026 (2) — Level sistemi
+
+**Yapılanlar**
+- 10 level (`Assets/HiddenPeak/Data/Levels.asset`, sınıf `LevelSet` / `LevelData`). Her levelde: duvar aralığı, PERFECT eşiği, duvar ipucu, güç dolma süresi, taş sütunlar, gökyüzü/sis rengi, 2 ve 3 yıldız süreleri.
+- Yıldızlar: bitirmek 1 yıldız; 2 ve 3 yıldız süreye göre. Bir level bitince sonraki açılır. Kayıt PlayerPrefs: `HP_L{n}_Stars`, `HP_L{n}_Best` (n 0'dan başlar).
+- Arayüz: ana menüde LEVELLER → level seçim ekranı (3 sütunlu ızgara, kilitli leveller "?", toplam yıldız). Oyunda sol üstte level numarası, ilerleme çubuğunun altında 3 yıldız ve sıradaki süre hedefi; süre geçtikçe yıldız söner (küçük zıplama + tık sesi). Sonuç ekranında yıldızlar tek tek "ding" ile gelir; SONRAKİ LEVEL / TEKRAR OYNA / LEVELLER. Duraklatmaya YENİDEN BAŞLA eklendi.
+- Blender: yeni `Pillar.fbx` (üç kat yosunlu taş + tepede kristal). `ArenaObstacles` (sahnede `Engeller` objesi) sütunları levele göre dizer, yerden yükseltir, topu sütunların dışına iter. Sütunların altı boyanmaz ve yüzdeye sayılmaz (`PaintableArena.SetBlockers`).
+- Duvar ipucu (Level 1–2): nişan alırken duvar soluk görünür (`InvisibleWall.SetHint`).
+- Yıldız simgesi yazı tipine güvenmeden kodla çiziliyor (`GameUI.StarAlpha`).
+
+**Sorunlar ve çözümleri**
+- Nişan ipucu yazısı ve toplam yıldız simgesi yıldız satırıyla çakışıyordu → konumlar kaydırıldı.
+- Bitişte yerleştirme ipucu sonuç ekranının altında kalıyordu → `Finish` ipucunu temizliyor.
+- Eski tek rekor (`HP_BestTime`, Naz'ın 293.02 sn'si) silinmedi ama artık kullanılmıyor; her levelin kendi rekoru var.
+
+**Test (editör, 1080×1920)**
+- Level seçim ekranı, kilitler, yıldızlar ✅ · Level 7 sütunları, mavi-yeşil gökyüzü ✅ · Topu sütunun içine sürükleme → kenara itildi (0.9 m) ✅ · Atış sonrası sütun altında 0 boyalı piksel, etrafında boya var ✅ · Bitiş: 2 yıldız, YENİ REKOR, LEVEL 8 AÇILDI ✅ · SONRAKİ LEVEL → Level 8 ✅ · Level 1: sütunlar kalktı, mor gökyüzü, duvar ipucu görünüyor ✅. Test kayıtları silindi.
+- Yıldız süreleri tahmini; gerçek oynanışla ayarlanmalı.
+
+**Ayar yerleri**
+- Level ayarları: Project → `Assets/HiddenPeak/Data/Levels.asset` → *Levels* listesi (her eleman bir level: Ad, En Alçak/Yüksek Duvar, PERFECT Eşiği, Duvar İpucu, Güç Dolma Süresi, Taş Sütunlar (x, z, yarıçap), Gökyüzü / Sis Rengi, 3/2 Yıldız Süresi). Sıfırlamak için menü **Hidden Peak → Levelleri Varsayılana Sıfırla**. "Sahneyi Kur" bu dosyanın üstüne yazmaz.
+- Duvar ipucunun soluklugu: `Game` → `HiddenPeakGame` → *Wall Hint Alpha* (0.22).
+- Sütunların yükselme süresi: `Engeller` → `ArenaObstacles` → *Rise Time* (0.45 sn).
+- Yıldız renkleri: `Game` → `GameUI` → *Star On / Star Off*.
+
+**Sıradaki:** Bonus hedefler.
+
 ## 17 Aralık 2026 — Karışık leke boyama, %97 otomatik tamamlama, PERFECT geri bildirimi
 
 **Naz'ın geri bildirimi:** Boya daire dilimi gibi değil, sıçrama efektinin bıraktığı gibi karışık dağılsın; PERFECT hiç olmuyor; oyuna heyecan katacak bir şey (level, bonus) lazım.

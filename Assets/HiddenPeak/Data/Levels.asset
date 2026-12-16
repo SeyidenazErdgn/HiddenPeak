@@ -1,0 +1,135 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 935ca6cc7b8608f43afed7d9796f2e47, type: 3}
+  m_Name: Levels
+  m_EditorClassIdentifier: Assembly-CSharp::HiddenPeak.LevelSet
+  levels:
+  - name: "\u0130lk Ad\u0131m"
+    minWallHeight: 7
+    maxWallHeight: 12
+    perfectDistance: 1.5
+    showWallHint: 1
+    chargeTime: 1.4
+    pillars: []
+    skyColor: {r: 0.13, g: 0.08, b: 0.26, a: 1}
+    threeStarTime: 75
+    twoStarTime: 120
+  - name: "Is\u0131nma"
+    minWallHeight: 5
+    maxWallHeight: 12
+    perfectDistance: 1.3
+    showWallHint: 1
+    chargeTime: 1.3
+    pillars: []
+    skyColor: {r: 0.06, g: 0.08, b: 0.24, a: 1}
+    threeStarTime: 80
+    twoStarTime: 130
+  - name: Gizli Duvar
+    minWallHeight: 4
+    maxWallHeight: 12
+    perfectDistance: 1.2
+    showWallHint: 0
+    chargeTime: 1.3
+    pillars: []
+    skyColor: {r: 0.13, g: 0.08, b: 0.26, a: 1}
+    threeStarTime: 90
+    twoStarTime: 140
+  - name: "Ta\u015F Bah\xE7e"
+    minWallHeight: 4
+    maxWallHeight: 12
+    perfectDistance: 1.2
+    showWallHint: 0
+    chargeTime: 1.3
+    pillars:
+    - {x: 2.2, y: 1.3, z: 0.6}
+    - {x: -2.1, y: -1.5, z: 0.6}
+    skyColor: {r: 0.04, g: 0.15, b: 0.2, a: 1}
+    threeStarTime: 85
+    twoStarTime: 135
+  - name: "Al\xE7ak Tavan"
+    minWallHeight: 3
+    maxWallHeight: 9
+    perfectDistance: 1
+    showWallHint: 0
+    chargeTime: 1.3
+    pillars: []
+    skyColor: {r: 0.22, g: 0.06, b: 0.2, a: 1}
+    threeStarTime: 110
+    twoStarTime: 170
+  - name: "H\u0131zl\u0131 El"
+    minWallHeight: 4
+    maxWallHeight: 12
+    perfectDistance: 1.2
+    showWallHint: 0
+    chargeTime: 0.95
+    pillars:
+    - {x: -0.000000113649605, y: 2.6, z: 0.55}
+    - {x: -2.2516658, y: -1.2999998, z: 0.55}
+    - {x: 2.2516658, y: -1.3000004, z: 0.55}
+    skyColor: {r: 0.06, g: 0.08, b: 0.24, a: 1}
+    threeStarTime: 95
+    twoStarTime: 150
+  - name: "S\xFCtunlar"
+    minWallHeight: 4
+    maxWallHeight: 12
+    perfectDistance: 1.1
+    showWallHint: 0
+    chargeTime: 1.2
+    pillars:
+    - {x: 2.758064, y: 0.89614934, z: 0.5}
+    - {x: -0.00000012676303, y: 2.9, z: 0.5}
+    - {x: -2.7580638, y: 0.8961494, z: 0.5}
+    - {x: -1.7045778, y: -2.346149, z: 0.5}
+    - {x: 1.7045767, y: -2.3461497, z: 0.5}
+    skyColor: {r: 0.04, g: 0.15, b: 0.2, a: 1}
+    threeStarTime: 95
+    twoStarTime: 150
+  - name: "\u0130nce Ayar"
+    minWallHeight: 3
+    maxWallHeight: 13
+    perfectDistance: 0.8
+    showWallHint: 0
+    chargeTime: 1.2
+    pillars: []
+    skyColor: {r: 0.24, g: 0.1, b: 0.12, a: 1}
+    threeStarTime: 110
+    twoStarTime: 170
+  - name: "F\u0131rt\u0131na"
+    minWallHeight: 3
+    maxWallHeight: 11
+    perfectDistance: 1
+    showWallHint: 0
+    chargeTime: 0.85
+    pillars:
+    - {x: 0, y: 0, z: 0.8}
+    - {x: 2.8578837, y: 1.65, z: 0.5}
+    - {x: -2.8578837, y: 1.6500002, z: 0.5}
+    - {x: 0.000000039352106, y: -3.3, z: 0.5}
+    skyColor: {r: 0.22, g: 0.06, b: 0.2, a: 1}
+    threeStarTime: 115
+    twoStarTime: 175
+  - name: Zirve
+    minWallHeight: 3
+    maxWallHeight: 12
+    perfectDistance: 0.8
+    showWallHint: 0
+    chargeTime: 0.8
+    pillars:
+    - {x: 0, y: 0, z: 0.7}
+    - {x: 2.427051, y: 1.7633557, z: 0.5}
+    - {x: -0.9270508, y: 2.8531697, z: 0.5}
+    - {x: -3, y: -0.00000026226832, z: 0.5}
+    - {x: -0.9270513, y: -2.8531694, z: 0.5}
+    - {x: 2.4270508, y: -1.763356, z: 0.5}
+    skyColor: {r: 0.05, g: 0.04, b: 0.1, a: 1}
+    threeStarTime: 125
+    twoStarTime: 190

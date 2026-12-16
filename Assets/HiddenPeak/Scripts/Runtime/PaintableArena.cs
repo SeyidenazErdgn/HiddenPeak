@@ -31,6 +31,7 @@ namespace HiddenPeak
         Renderer rend;
         MaterialPropertyBlock mpb;
         Vector2[] stampTris; // sıçrama şeklinin üçgenleri (yerel x,z; 1 birim ölçekte)
+        Vector3[] blockers;  // sütunlar (x, z, yarıçap)
 
         public float Percent => arenaPixelCount > 0 ? paintedCount * 100f / arenaPixelCount : 0f;
         public bool IsComplete => paintedCount >= arenaPixelCount;
@@ -60,19 +61,41 @@ namespace HiddenPeak
             inArena = new bool[n * n];
             painted = new bool[n * n];
             stampMark = new int[n * n];
-            float px = 2f * radius / n;
-            arenaPixelCount = 0;
             for (int y = 0; y < n; y++)
                 for (int x = 0; x < n; x++)
-                {
-                    int i = y * n + x;
-                    var p = new Vector2((x + 0.5f) / n - 0.5f, (y + 0.5f) / n - 0.5f) * (2f * radius);
-                    pxPos[i] = p;
-                    float r = p.magnitude;
-                    valid[i] = r <= radius + 2f * px;
-                    inArena[i] = r <= radius;
-                    if (inArena[i]) arenaPixelCount++;
-                }
+                    pxPos[y * n + x] = new Vector2((x + 0.5f) / n - 0.5f, (y + 0.5f) / n - 0.5f) * (2f * radius);
+            ComputeMask();
+            ResetPaint();
+        }
+
+        /// <summary>Boyanabilir alanı hesaplar: disk, eksi sütunların altı.</summary>
+        void ComputeMask()
+        {
+            float px = 2f * radius / textureSize;
+            arenaPixelCount = 0;
+            for (int i = 0; i < pxPos.Length; i++)
+            {
+                var p = pxPos[i];
+                float r = p.magnitude;
+                bool blocked = false;
+                if (blockers != null)
+                    foreach (var b in blockers)
+                        if ((p - new Vector2(b.x, b.y)).sqrMagnitude <= b.z * b.z) { blocked = true; break; }
+                valid[i] = !blocked && r <= radius + 2f * px;
+                inArena[i] = !blocked && r <= radius;
+                if (inArena[i]) arenaPixelCount++;
+            }
+        }
+
+        /// <summary>
+        /// Level engelleri: (x, z, yarıçap) merkeze göre. Altları boyanmaz, yüzdeye sayılmaz.
+        /// Boyayı da sıfırlar.
+        /// </summary>
+        public void SetBlockers(Vector3[] pillars)
+        {
+            blockers = pillars;
+            Init();
+            ComputeMask();
             ResetPaint();
         }
 

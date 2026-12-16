@@ -35,11 +35,34 @@ namespace HiddenPeak
             set { PlayerPrefs.SetInt(KeyTutorial, value ? 1 : 0); PlayerPrefs.Save(); }
         }
 
-        /// <summary>0 = henüz rekor yok.</summary>
-        public static float BestTime
+        /// <summary>Level sistemi öncesinin tek rekoru (artık kullanılmıyor, eski kayıt silinmesin diye duruyor).</summary>
+        public static float LegacyBestTime => PlayerPrefs.GetFloat(KeyBest, 0f);
+
+        // --- Level ilerlemesi (level numarası 0'dan başlar) ---
+        /// <summary>Levelde kazanılan en çok yıldız (0 = hiç bitirilmedi).</summary>
+        public static int GetStars(int level) => PlayerPrefs.GetInt("HP_L" + level + "_Stars", 0);
+        /// <summary>Leveldeki en iyi süre (0 = rekor yok).</summary>
+        public static float GetBest(int level) => PlayerPrefs.GetFloat("HP_L" + level + "_Best", 0f);
+
+        /// <summary>Sonucu kaydeder. Döner: yeni rekor mu?</summary>
+        public static bool SaveResult(int level, float time, int stars)
         {
-            get => PlayerPrefs.GetFloat(KeyBest, 0f);
-            set { PlayerPrefs.SetFloat(KeyBest, value); PlayerPrefs.Save(); }
+            float best = GetBest(level);
+            bool record = best <= 0f || time < best;
+            if (record) PlayerPrefs.SetFloat("HP_L" + level + "_Best", time);
+            if (stars > GetStars(level)) PlayerPrefs.SetInt("HP_L" + level + "_Stars", stars);
+            PlayerPrefs.Save();
+            return record;
+        }
+
+        /// <summary>İlk level hep açık; sonrakiler bir önceki bitirilince açılır.</summary>
+        public static bool IsUnlocked(int level) => level <= 0 || GetStars(level - 1) > 0;
+
+        public static int TotalStars(int levelCount)
+        {
+            int s = 0;
+            for (int i = 0; i < levelCount; i++) s += GetStars(i);
+            return s;
         }
 
         public static void ApplySound() => AudioListener.volume = Sound ? 1f : 0f;

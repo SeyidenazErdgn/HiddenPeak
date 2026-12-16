@@ -22,12 +22,36 @@ namespace HiddenPeak.EditorTools
         const string MatDir = Root + "/Art/Materials";
         const string PrefabDir = Root + "/Prefabs";
         const string ScenePath = Root + "/Scenes/Game.unity";
+        const string LevelsPath = Root + "/Data/Levels.asset";
 
         static readonly Color FogColor = new Color(0.13f, 0.08f, 0.26f);
 
         class Mats
         {
             public Material stone, crystal, arena, ball, wall, splat, particle, shadow, peaks, line;
+        }
+
+        [MenuItem("Hidden Peak/Levelleri Varsayılana Sıfırla")]
+        public static void ResetLevels()
+        {
+            if (!EditorUtility.DisplayDialog("Levelleri sıfırla", "Levels.asset içindeki tüm level ayarları varsayılan 10 levele dönecek. Emin misin?", "Sıfırla", "Vazgeç")) return;
+            var set = LoadOrCreateLevels();
+            set.FillDefaults();
+            EditorUtility.SetDirty(set);
+            AssetDatabase.SaveAssets();
+        }
+
+        /// <summary>Levels.asset varsa olduğu gibi kullanır (Naz'ın ayarları korunur), yoksa varsayılanlarla oluşturur.</summary>
+        static LevelSet LoadOrCreateLevels()
+        {
+            var set = AssetDatabase.LoadAssetAtPath<LevelSet>(LevelsPath);
+            if (set != null) return set;
+            Directory.CreateDirectory(Root + "/Data");
+            set = ScriptableObject.CreateInstance<LevelSet>();
+            set.FillDefaults();
+            AssetDatabase.CreateAsset(set, LevelsPath);
+            AssetDatabase.SaveAssets();
+            return set;
         }
 
         [MenuItem("Hidden Peak/Sahneyi Kur (sahneyi baştan oluşturur)")]
@@ -58,7 +82,7 @@ namespace HiddenPeak.EditorTools
         // ------------------------------------------------------------------ MODELLER
         static void ConfigureModels()
         {
-            foreach (var name in new[] { "Arena", "Ball", "StoneWall", "PaintSplat", "Peaks" })
+            foreach (var name in new[] { "Arena", "Ball", "StoneWall", "PaintSplat", "Peaks", "Pillar" })
             {
                 string path = $"{ModelDir}/{name}.fbx";
                 AssetDatabase.ImportAsset(path);
@@ -268,6 +292,19 @@ namespace HiddenPeak.EditorTools
             var splatPrefab = PrefabUtility.SaveAsPrefabAsset(splatGo, PrefabDir + "/PaintSplat.prefab");
             Object.DestroyImmediate(splatGo);
 
+            // --- Engel sütunu prefab'ı (Blender) -----------------------------------
+            var pillarGo = Spawn("Pillar", "Sutun");
+            pillarGo.transform.localScale *= k;
+            foreach (var r in pillarGo.GetComponentsInChildren<Renderer>())
+            {
+                r.sharedMaterial = r.gameObject.name == "PillarCrystal" ? m.crystal : m.stone;
+                r.shadowCastingMode = ShadowCastingMode.Off;
+            }
+            var pillarPrefab = PrefabUtility.SaveAsPrefabAsset(pillarGo, PrefabDir + "/Pillar.prefab");
+            Object.DestroyImmediate(pillarGo);
+            var obstacles = new GameObject("Engeller").AddComponent<ArenaObstacles>();
+            obstacles.pillarPrefab = pillarPrefab;
+
             // --- Kamera ---------------------------------------------------------
             var camGo = new GameObject("Main Camera");
             camGo.tag = "MainCamera";
@@ -305,6 +342,8 @@ namespace HiddenPeak.EditorTools
             game.ui = ui;
             game.aimLine = aim;
             game.placeRing = ring;
+            game.obstacles = obstacles;
+            game.levels = LoadOrCreateLevels();
 
             new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
 
