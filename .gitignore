@@ -35,3 +35,7 @@ Thumbs.db
 # Blender yedekleri
 *.blend1
 __pycache__/
+
+# Unity Test Framework build sirasinda olusturur
+/Assets/Resources/PerformanceTestRun*
+/Assets/Resources/PerformanceTestRun*.meta
